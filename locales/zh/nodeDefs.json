@@ -1,0 +1,26 @@
+{
+  "EasyLoraStack_Stack": {
+    "display_name": "Easy LoRA 组合栈",
+    "description": "创建可串联的 LoRA 组合，每个 LoRA 可独立设置权重。"
+  },
+  "EasyLoraStack_Apply": {
+    "display_name": "Easy LoRA 应用",
+    "description": "按顺序把组合栈中的 LoRA 应用到 MODEL 和 CLIP。"
+  },
+  "EasyLoraStack_PresetSave": {
+    "display_name": "Easy LoRA 保存预设"
+  },
+  "EasyLoraStack_PresetLoad": {
+    "display_name": "Easy LoRA 加载预设"
+  },
+  "EasyLoraStack_PresetDelete": {
+    "display_name": "Easy LoRA 删除预设"
+  },
+  "EasyLoraStack_Info": {
+    "display_name": "Easy LoRA 元数据"
+  },
+  "EasyLoraStack_CatalogEdit": {
+    "display_name": "Easy LoRA 别名与类型"
+  }
+}
+

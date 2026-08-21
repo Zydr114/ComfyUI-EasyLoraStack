@@ -17,12 +17,22 @@ backend has no frontend-only state.
 - `js/main.js`: extension registration, Sidebar tab, action button and lifecycle hooks.
 - `js/library_manager.js`: library, details, composition tray, presets and node synchronization.
 - `js/dynamic_widget.js`: compact unlimited rows on Dynamic Stack/Loader nodes.
+- `js/node_registry.js`: live Dynamic node registry, explicit target lookup and verified two-way writes.
 - `js/api_client.js`: all API requests.
 - `js/stack_data.js`: defensive frontend stack normalization.
 - `js/easy_lora_stack.css`: theme-aware manager and node styles.
 
 Only ComfyUI's public `scripts/app.js` and `scripts/api.js` modules are imported. The UI uses plain
 DOM/CSS and has no build step or framework dependency.
+
+The backend marks `stack_json` with `widgetType: EASY_LORA_STACK_WIDGET`. ComfyUI therefore creates
+one real custom widget for that input instead of rendering a native JSON field and overlaying a second
+DOM widget. The registry tracks node instances rather than guessed canvas selection, and every manager
+write is read back and compared before reporting synchronization success.
+
+The manager shell is mounted once per view. Search only updates filters, result cards and status, so
+the focused input is not replaced. Library detail and destructive preset actions use native `dialog`
+overlays; the right column is reserved for the bound node Stack and its active preset state.
 
 ## Library index
 

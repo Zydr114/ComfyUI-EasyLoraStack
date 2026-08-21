@@ -7,36 +7,43 @@
 3. Confirm **LoRA Library** appears in the Sidebar and the top action bar.
 4. Open the Sidebar and full manager; verify the reported LoRA count and lazy previews.
 5. Search by filename, alias, author and trigger word.
+   Type continuously and confirm the search field keeps focus while results update after about 400ms.
 6. Test folder, type, Base Model, tag, favorite and missing-metadata filters.
 7. Press rescan and confirm the interface remains responsive and the count is stable.
 
 ## Metadata and catalog
 
-1. Select a Stability Matrix LoRA and verify preview, Base Model, author, version, trigger words,
-   tags, description and source link.
+1. Click a Stability Matrix LoRA and verify its detail overlay contains preview, Base Model, author,
+   version, trigger words, description and source link; closing it must preserve library scroll.
 2. Save an alias, type, user tags, notes and distinct default MODEL/CLIP weights.
 3. Reload ComfyUI and confirm the values persist and can be searched/filtered.
 4. Toggle favorite and verify the favorite filter.
-5. Explicitly fetch Civitai metadata for one public LoRA; verify success and readable offline error
-   handling when the network is unavailable.
+5. Explicitly fetch Civitai metadata for one public LoRA; verify the overlay shows a persistent
+   progress message, success, and a readable offline error when the network is unavailable.
 
 ## Composition and presets
 
-1. Add several LoRAs to the composition and verify saved default weights are used.
+1. Select a target Dynamic node, add several LoRAs, and verify saved default weights are used.
 2. Toggle rows, enter distinct MODEL/CLIP weights, drag rows and remove one row.
 3. Save a Unicode-named preset.
-4. Click the preset name to replace the composition and `+` to append it.
+4. Use the explicit View, Replace and Append buttons and verify each operation affects only the
+   selected target node.
 5. Rename the preset, reload it, then delete it and confirm the warning dialog.
 6. Restart ComfyUI and verify existing v0.1.0 presets are listed.
 
 ## Dynamic nodes
 
-1. Create **Easy LoRA Stack (Dynamic)** and click its Library button.
-2. Add more than six LoRAs, sync them to the node and verify every row is present on one compact line.
+1. Create **Easy LoRA Stack (Dynamic)** and click its Library button; verify the manager binds that
+   exact node and identifies it by title and node ID.
+2. Add more than six LoRAs and verify every row is present on one compact line without a raw JSON
+   widget or overlap.
 3. Edit enable/model/clip values inside the node, reorder and delete rows.
 4. Save and reload the workflow; verify exact rows, order, weights and enabled states.
-5. Send a manager composition with no selected node and verify a new Dynamic Stack is created.
-6. Repeat with **Easy LoRA Loader (Dynamic)** connected to MODEL and CLIP, then queue a generation.
+5. Add two Dynamic nodes, switch the manager target, and verify node-to-manager and manager-to-node
+   changes stay synchronized without affecting the other node.
+6. With no target selected, verify adding a LoRA asks for a target and does not create one silently;
+   then use the explicit create buttons and verify the new node becomes the target.
+7. Repeat with **Easy LoRA Loader (Dynamic)** connected to MODEL and CLIP, then queue a generation.
 
 ## Graph composition and compatibility
 

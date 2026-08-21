@@ -1,0 +1,2 @@
+# EasyLoraStack uses only dependencies already bundled with ComfyUI.
+

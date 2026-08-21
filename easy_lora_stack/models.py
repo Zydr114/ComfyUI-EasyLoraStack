@@ -7,8 +7,8 @@ from typing import Any
 
 
 STACK_SCHEMA_VERSION = 1
-PRESET_SCHEMA_VERSION = 1
-CATALOG_SCHEMA_VERSION = 1
+PRESET_SCHEMA_VERSION = 2
+CATALOG_SCHEMA_VERSION = 2
 
 
 @dataclass(slots=True)
@@ -21,6 +21,11 @@ class LoraMetadata:
     alias: str = ""
     category: str = ""
     notes: str = ""
+    user_tags: list[str] = field(default_factory=list)
+    favorite: bool = False
+    default_strength_model: float = 1.0
+    default_strength_clip: float = 1.0
+    last_used_at: str = ""
     model_name: str = ""
     model_id: int | None = None
     version_name: str = ""
@@ -92,6 +97,7 @@ def normalize_stack(stack: dict[str, Any] | None) -> dict[str, Any]:
         normalized.append(
             {
                 "file": file_name,
+                "id": str(item.get("id", "")),
                 "enabled": bool(item.get("enabled", True)),
                 "strength_model": float(item.get("strength_model", item.get("strength", 1.0))),
                 "strength_clip": float(item.get("strength_clip", item.get("strength", 1.0))),
@@ -101,4 +107,3 @@ def normalize_stack(stack: dict[str, Any] | None) -> dict[str, Any]:
             }
         )
     return {"schema_version": STACK_SCHEMA_VERSION, "items": normalized}
-

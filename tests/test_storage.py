@@ -20,6 +20,24 @@ class CatalogStoreTests(unittest.TestCase):
             self.assertTrue(store.clear("new/name.safetensors", digest))
             self.assertEqual(store.find("old/name.safetensors", digest), {})
 
+    def test_extended_library_fields_round_trip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = CatalogStore(Path(directory) / "catalog.json")
+            store.save(
+                "style.safetensors",
+                "Soft Light",
+                "Style",
+                "favorite style",
+                tags=["portrait", "lighting"],
+                favorite=True,
+                default_strength_model=0.8,
+                default_strength_clip=0.65,
+            )
+            entry = store.find("style.safetensors")
+            self.assertEqual(entry["tags"], ["lighting", "portrait"])
+            self.assertTrue(entry["favorite"])
+            self.assertEqual(entry["default_strength_clip"], 0.65)
+
 
 class PresetStoreTests(unittest.TestCase):
     def test_unicode_name_round_trip_and_overwrite_protection(self):
@@ -39,7 +57,29 @@ class PresetStoreTests(unittest.TestCase):
             self.assertTrue(store.delete("人物组合 一"))
             self.assertFalse(store.delete("人物组合 一"))
 
+    def test_v1_preset_is_read_and_new_records_include_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = PresetStore(Path(directory))
+            store.directory.mkdir(parents=True, exist_ok=True)
+            path = store.path_for("旧预设")
+            path.write_text(
+                '{"schema_version":1,"name":"旧预设","stack":{"schema_version":1,"items":[]}}',
+                encoding="utf-8",
+            )
+            self.assertEqual(store.load("旧预设")["items"], [])
+            store.save(
+                "新预设",
+                {"schema_version": 1, "items": []},
+                description="portrait set",
+                tags=["people"],
+            )
+            record = store.get_record("新预设")
+            self.assertEqual(record["schema_version"], 2)
+            self.assertEqual(record["description"], "portrait set")
+            self.assertEqual(record["tags"], ["people"])
+            store.rename("新预设", "重命名")
+            self.assertEqual(store.list_names(), ["旧预设", "重命名"])
+
 
 if __name__ == "__main__":
     unittest.main()
-

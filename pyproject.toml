@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-easy-lora-stack"
-version = "0.1.0"
-description = "Native-first ComfyUI LoRA stacks, metadata, aliases, and named presets."
+version = "0.2.0"
+description = "A ComfyUI LoRA library, dynamic stack, metadata manager, and named presets."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -28,4 +28,3 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-

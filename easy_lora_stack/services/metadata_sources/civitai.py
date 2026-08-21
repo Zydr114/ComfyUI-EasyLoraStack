@@ -45,7 +45,7 @@ class CivitaiSource:
         url = self.api_base + urllib.parse.quote(sha256.upper(), safe="")
         request = urllib.request.Request(
             url,
-            headers={"Accept": "application/json", "User-Agent": "ComfyUI-EasyLoraStack/0.1"},
+            headers={"Accept": "application/json", "User-Agent": "ComfyUI-EasyLoraStack/0.2"},
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
@@ -101,4 +101,3 @@ class CivitaiSource:
             stats=raw.get("stats") if isinstance(raw.get("stats"), dict) else {},
             raw=raw,
         )
-

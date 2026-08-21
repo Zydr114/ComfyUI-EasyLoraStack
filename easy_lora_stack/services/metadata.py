@@ -64,6 +64,13 @@ class MetadataService:
             metadata.alias = str(override.get("alias") or "")
             metadata.category = str(override.get("category") or "")
             metadata.notes = str(override.get("notes") or "")
+            metadata.user_tags = [str(tag) for tag in override.get("tags", [])]
+            metadata.favorite = bool(override.get("favorite", False))
+            metadata.default_strength_model = float(
+                override.get("default_strength_model", 1.0)
+            )
+            metadata.default_strength_clip = float(override.get("default_strength_clip", 1.0))
+            metadata.last_used_at = str(override.get("last_used_at") or "")
             if metadata.alias:
                 metadata.display_name = metadata.alias
             if "user-catalog" not in metadata.source_names:

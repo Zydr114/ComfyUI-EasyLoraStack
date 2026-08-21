@@ -1,9 +1,7 @@
+import { DYNAMIC_NODE_TYPES, nodeRegistry } from "./node_registry.js";
 import { normalizeStack, stackJson } from "./stack_data.js";
 
-export const DYNAMIC_NODE_TYPES = new Set([
-    "EasyLoraStack_DynamicStack",
-    "EasyLoraStack_DynamicLoader",
-]);
+export { DYNAMIC_NODE_TYPES } from "./node_registry.js";
 
 let openLibrary = () => {};
 
@@ -11,15 +9,16 @@ export function setLibraryOpener(callback) {
     openLibrary = callback;
 }
 
-function hideNativeWidget(widget) {
-    widget.type = "els-hidden";
-    widget.computeSize = () => [0, -4];
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
 }
 
 function rowTemplate(item, index, total) {
     const name = item.alias || item.file.split(/[\\/]/).pop();
     return `
-        <div class="els-node-row" data-index="${index}" draggable="true" title="${escapeAttr(item.file)}">
+        <div class="els-node-row" data-index="${index}" draggable="true" title="${escapeHtml(item.file)}">
             <span class="els-node-grip">⋮⋮</span>
             <input data-field="enabled" type="checkbox" ${item.enabled ? "checked" : ""} title="Enable LoRA">
             <span class="els-node-name">${escapeHtml(name)}</span>
@@ -31,35 +30,26 @@ function rowTemplate(item, index, total) {
         </div>`;
 }
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[char]);
+function inputDefault(inputData) {
+    if (Array.isArray(inputData)) return inputData[1]?.default;
+    return inputData?.options?.default ?? inputData?.default;
 }
 
-function escapeAttr(value) {
-    return escapeHtml(value);
-}
-
-function installInstance(node) {
-    const source = node.widgets?.find((widget) => widget.name === "stack_json");
-    if (!source || node.__elsDynamicInstalled) return;
-    node.__elsDynamicInstalled = true;
-    hideNativeWidget(source);
-
+export function createStackWidget(node, inputName, inputData) {
     const container = document.createElement("div");
     container.className = "els-node-stack";
-    let state = normalizeStack(source.value);
+    let state = normalizeStack(inputDefault(inputData));
     let dragIndex = -1;
+    let widget = null;
 
-    const commit = () => {
-        source.value = stackJson(state);
-        node.graph?.change?.();
+    const resize = () => requestAnimationFrame(() => {
+        const computed = node.computeSize?.() || node.size || [480, 140];
+        node.setSize?.([Math.max(480, computed[0] || 480), computed[1]]);
         node.setDirtyCanvas?.(true, true);
-        node.graph?.setDirtyCanvas?.(true, true);
-    };
+        widget?.triggerDraw?.();
+    });
+
     const render = () => {
-        state = normalizeStack(source.value || state);
         container.innerHTML = `
             <div class="els-node-toolbar">
                 <button data-action="library">＋ LoRA Library</button>
@@ -69,15 +59,23 @@ function installInstance(node) {
             <div class="els-node-rows">
                 ${state.items.length
                     ? state.items.map((item, index) => rowTemplate(item, index, state.items.length)).join("")
-                    : '<div class="els-node-empty">Open LoRA Library to add models</div>'}
+                    : '<div class="els-node-empty">Open LoRA Library to edit this node</div>'}
             </div>`;
-        requestAnimationFrame(() => {
-            const size = node.computeSize?.() || node.size;
-            const baseHeight = node.comfyClass === "EasyLoraStack_DynamicLoader" ? 132 : 102;
-            const desiredHeight = baseHeight + Math.max(1, state.items.length) * 31;
-            node.setSize?.([Math.max(430, size?.[0] || 430), Math.max(desiredHeight, size?.[1] || 0)]);
-            node.graph?.setDirtyCanvas?.(true, true);
-        });
+        resize();
+    };
+
+    const store = (source = "node", notify = true) => {
+        const value = stackJson(state);
+        if (source !== "workflow") node.graph?.change?.();
+        node.setDirtyCanvas?.(true, true);
+        if (notify) nodeRegistry.notifyStack(node, state, source);
+        return value;
+    };
+
+    const setState = (value, source = "external", notify = true) => {
+        state = normalizeStack(value);
+        store(source, notify);
+        render();
     };
 
     container.addEventListener("click", (event) => {
@@ -95,9 +93,10 @@ function installInstance(node) {
         if (action === "down" && index < state.items.length - 1) {
             [state.items[index + 1], state.items[index]] = [state.items[index], state.items[index + 1]];
         }
-        commit();
+        store("node");
         render();
     });
+
     container.addEventListener("change", (event) => {
         const input = event.target.closest("input[data-field]");
         const row = input?.closest(".els-node-row");
@@ -105,8 +104,9 @@ function installInstance(node) {
         const item = state.items[Number(row.dataset.index)];
         if (!item) return;
         item[input.dataset.field] = input.type === "checkbox" ? input.checked : Number(input.value);
-        commit();
+        store("node");
     });
+
     container.addEventListener("dragstart", (event) => {
         dragIndex = Number(event.target.closest(".els-node-row")?.dataset.index ?? -1);
     });
@@ -117,39 +117,32 @@ function installInstance(node) {
         if (dragIndex < 0 || target < 0 || dragIndex === target) return;
         const [item] = state.items.splice(dragIndex, 1);
         state.items.splice(target, 0, item);
-        commit();
+        store("node");
         render();
     });
 
-    node.addDOMWidget("els_stack_rows", "els_stack_rows", container, {
-        serialize: false,
+    widget = node.addDOMWidget(inputName, "EASY_LORA_STACK_WIDGET", container, {
+        serialize: true,
         hideOnZoom: false,
-        getMinHeight: () => 50 + Math.max(1, state.items.length) * 31,
-        getMaxHeight: () => 50 + Math.max(1, state.items.length) * 31,
+        getValue: () => stackJson(state),
+        setValue: (value) => setState(value, "workflow", false),
+        getMinHeight: () => 48 + Math.max(1, state.items.length) * 31,
+        getMaxHeight: () => 48 + Math.max(1, state.items.length) * 31,
     });
-    node.__elsGetStack = () => normalizeStack(source.value);
-    node.__elsSetStack = (stack) => {
-        source.value = stackJson(stack);
-        state = normalizeStack(stack);
-        commit();
-        render();
-    };
-    node.__elsRefresh = render;
-    render();
-}
+    widget.serializeValue = () => stackJson(state);
 
-export function installDynamicNode(nodeType, nodeData) {
-    if (!DYNAMIC_NODE_TYPES.has(nodeData.name)) return;
-    const original = nodeType.prototype.onNodeCreated;
-    nodeType.prototype.onNodeCreated = function () {
-        original?.apply(this, arguments);
-        installInstance(this);
+    const adapter = {
+        getStack: () => normalizeStack(state),
+        setStack: (stack, source = "external") => setState(stack, source, true),
     };
+    node.__elsGetStack = adapter.getStack;
+    node.__elsSetStack = adapter.setStack;
+    node.__elsRefresh = render;
+    nodeRegistry.register(node, adapter);
+    render();
+    return { widget };
 }
 
 export function refreshDynamicNode(node) {
-    if (DYNAMIC_NODE_TYPES.has(node?.comfyClass)) {
-        installInstance(node);
-        node.__elsRefresh?.();
-    }
+    if (DYNAMIC_NODE_TYPES.has(node?.comfyClass)) node.__elsRefresh?.();
 }

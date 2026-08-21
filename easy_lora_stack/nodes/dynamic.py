@@ -31,6 +31,7 @@ def _dynamic_inputs(include_models: bool = False):
                 "stack_json",
                 default=EMPTY_STACK_JSON,
                 socketless=True,
+                extra_dict={"widgetType": "EASY_LORA_STACK_WIDGET"},
                 display_name="LoRA rows",
                 tooltip="Managed by the compact EasyLoraStack row editor.",
             ),

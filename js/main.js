@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import {
     DYNAMIC_NODE_TYPES,
-    installDynamicNode,
+    createStackWidget,
     refreshDynamicNode,
     setLibraryOpener,
 } from "./dynamic_widget.js";
@@ -36,8 +36,8 @@ app.registerExtension({
         loadStyles();
     },
 
-    async beforeRegisterNodeDef(nodeType, nodeData) {
-        installDynamicNode(nodeType, nodeData);
+    getCustomWidgets() {
+        return { EASY_LORA_STACK_WIDGET: createStackWidget };
     },
 
     loadedGraphNode(node) {

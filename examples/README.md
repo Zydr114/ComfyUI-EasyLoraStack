@@ -8,20 +8,19 @@ Load Checkpoint.CLIP ────────────────┼─> Eas
 Easy LoRA Stack.LoRA stack ─────────┘
 ```
 
-## More than six LoRAs
+## Dynamic stack
 
 ```text
-Easy LoRA Stack A.LoRA stack
-            │
-            v
-Easy LoRA Stack B.Previous stack
-            │
-            v
-Easy LoRA Apply
+LoRA Library ──send──> Easy LoRA Stack (Dynamic) ──> Easy LoRA Apply
 ```
 
-## Named preset
+## Combine named presets
 
-Connect `Easy LoRA Stack.LoRA stack` to `Easy LoRA Preset Save`, queue once, then use
-`Easy LoRA Preset Load.LoRA stack` in normal generation workflows.
+```text
+Preset Reference A ─┐
+Preset Reference B ─┼─> Merge Stacks ─> Easy LoRA Apply
+Dynamic Stack ──────┘
+```
 
+Use the LoRA Library for preset creation, rename and deletion. Preset Reference is intended only
+for linked graph composition.

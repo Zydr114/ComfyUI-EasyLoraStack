@@ -1,4 +1,12 @@
 {
+  "EasyLoraStack_DynamicStack": {
+    "display_name": "Easy LoRA 动态组合栈",
+    "description": "使用紧凑单行界面创建不限数量的 LoRA 组合。"
+  },
+  "EasyLoraStack_DynamicLoader": {
+    "display_name": "Easy LoRA 动态加载器",
+    "description": "在一个节点中编辑并应用不限数量的 LoRA。"
+  },
   "EasyLoraStack_Stack": {
     "display_name": "Easy LoRA 组合栈",
     "description": "创建可串联的 LoRA 组合，每个 LoRA 可独立设置权重。"
@@ -6,6 +14,14 @@
   "EasyLoraStack_Apply": {
     "display_name": "Easy LoRA 应用",
     "description": "按顺序把组合栈中的 LoRA 应用到 MODEL 和 CLIP。"
+  },
+  "EasyLoraStack_PresetReference": {
+    "display_name": "Easy LoRA 预设引用",
+    "description": "在工作流中引用已保存预设的最新版本。"
+  },
+  "EasyLoraStack_MergeStacks": {
+    "display_name": "Easy LoRA 合并组合栈",
+    "description": "合并任意数量的组合栈并处理重复 LoRA。"
   },
   "EasyLoraStack_PresetSave": {
     "display_name": "Easy LoRA 保存预设"
@@ -23,4 +39,3 @@
     "display_name": "Easy LoRA 别名与类型"
   }
 }
-

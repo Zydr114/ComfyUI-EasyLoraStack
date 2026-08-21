@@ -173,7 +173,8 @@ class LoraLibraryManager {
                         <button class="els-preset-name" data-action="preset-replace" title="替换当前组合">${escapeHtml(preset.name)}</button>
                         <span>${preset.stack?.items?.length || 0}</span>
                         <button data-action="preset-append" title="追加到组合">＋</button>
-                        <button data-action="preset-menu" title="重命名或删除">⋯</button>
+                        <button data-action="preset-rename" title="重命名">✎</button>
+                        <button data-action="preset-delete" title="删除">×</button>
                     </div>`).join("") || '<small class="els-muted">尚未保存预设</small>'}
             </div>
         </nav>`;
@@ -225,11 +226,12 @@ class LoraLibraryManager {
                 <span>来源<strong>${escapeHtml((item.source_names || []).join(", ") || "—")}</strong></span>
             </div>
             ${(item.trained_words || []).length ? `<div class="els-trigger"><b>触发词</b><code>${escapeHtml(item.trained_words.join(", "))}</code><button data-action="copy-triggers">复制</button></div>` : ""}
+            ${(item.tags || []).length ? `<div class="els-metadata-tags">${item.tags.slice(0, 20).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
             <details ${item.alias || item.category || item.notes ? "open" : ""}>
                 <summary>我的分类与默认设置</summary>
                 <form class="els-detail-form">
                     <label>别名<input name="alias" value="${escapeHtml(item.alias || "")}" placeholder="显示别名"></label>
-                    <label>类型<input name="category" value="${escapeHtml(item.category || "")}" placeholder="Character / Style / …"></label>
+                    <label>类型<input name="category" list="els-category-options" value="${escapeHtml(item.category || "")}" placeholder="Character / Style / …"><datalist id="els-category-options"><option>Character</option><option>Style</option><option>Concept</option><option>Clothing</option><option>Pose</option><option>Enhancement</option><option>Slider</option><option>Other</option></datalist></label>
                     <label>用户标签<input name="user_tags" value="${escapeHtml((item.user_tags || []).join(", "))}" placeholder="用逗号分隔"></label>
                     <div class="els-weight-pair"><label>MODEL 默认权重<input name="default_strength_model" type="number" min="-20" max="20" step="0.05" value="${Number(item.default_strength_model ?? 1)}"></label><label>CLIP 默认权重<input name="default_strength_clip" type="number" min="-20" max="20" step="0.05" value="${Number(item.default_strength_clip ?? 1)}"></label></div>
                     <label>备注<textarea name="notes" rows="3">${escapeHtml(item.notes || "")}</textarea></label>
@@ -312,9 +314,13 @@ class LoraLibraryManager {
             const name = target.closest("[data-preset]")?.dataset.preset;
             return this.usePreset(name, action === "preset-append");
         }
-        if (action === "preset-menu") {
+        if (action === "preset-rename") {
             const name = target.closest("[data-preset]")?.dataset.preset;
-            return void this.presetMenu(name);
+            return void this.renamePreset(name);
+        }
+        if (action === "preset-delete") {
+            const name = target.closest("[data-preset]")?.dataset.preset;
+            return void this.deletePreset(name);
         }
         if (action === "send-node") return this.sendToNode();
     }
@@ -469,26 +475,31 @@ class LoraLibraryManager {
         this.compositionChanged();
     }
 
-    async presetMenu(name) {
+    async renamePreset(name) {
         const choice = await app.extensionManager.dialog.prompt({
-            title: `管理预设：${name}`,
-            message: "输入新名称以重命名；输入 DELETE 删除此预设；留空取消。",
+            title: `重命名预设：${name}`,
+            message: "输入新的预设名称。",
             defaultValue: name,
         });
         if (!choice || choice === name) return;
         try {
-            if (choice.trim().toUpperCase() === "DELETE") {
-                const confirmed = await app.extensionManager.dialog.confirm({
-                    title: "删除预设", message: `确定删除“${name}”？此操作不可撤销。`,
-                });
-                if (!confirmed) return;
-                await elsApi.deletePreset(name);
-            } else {
-                await elsApi.renamePreset(name, choice.trim());
-            }
+            await elsApi.renamePreset(name, choice.trim());
             await this.reloadPresets();
         } catch (error) {
-            toast("error", "预设操作失败", error.message);
+            toast("error", "重命名失败", error.message);
+        }
+    }
+
+    async deletePreset(name) {
+        const confirmed = await app.extensionManager.dialog.confirm({
+            title: "删除预设", message: `确定删除“${name}”？此操作不可撤销。`,
+        });
+        if (!confirmed) return;
+        try {
+            await elsApi.deletePreset(name);
+            await this.reloadPresets();
+        } catch (error) {
+            toast("error", "删除预设失败", error.message);
         }
     }
 

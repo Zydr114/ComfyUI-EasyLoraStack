@@ -21,8 +21,9 @@ function facetOptions(items, selected, emptyLabel = "全部") {
     ))].join("");
 }
 
-class LoraLibraryManager {
+class LoraLibraryManager extends EventTarget {
     constructor() {
+        super();
         this.items = [];
         this.facets = {};
         this.presets = [];
@@ -55,13 +56,13 @@ class LoraLibraryManager {
         await Promise.all([this.reloadLibrary(), this.reloadPresets()]);
     }
 
-    shell(mode) {
+    shell() {
         return `<section class="els-shell">
             <header class="els-header">
                 <div class="els-brand"><span class="els-logo">EL</span><div><strong>LoRA Library</strong><small data-role="library-count">0 个模型</small></div></div>
                 <div class="els-header-actions">
-                    ${mode === "sidebar" ? '<button data-action="open-full" title="展开完整管理器">⛶</button>' : '<button data-action="close-full">关闭</button>'}
                     <button data-action="rescan" title="重新扫描">↻</button>
+                    <button data-action="close-full">关闭</button>
                 </div>
             </header>
             <div class="els-node-session">
@@ -79,17 +80,24 @@ class LoraLibraryManager {
             </div>
             <div class="els-workspace">
                 <nav class="els-navigation">
-                    <h3>素材筛选</h3>
-                    <label>文件夹<select data-filter="folder"></select></label>
-                    <label>类型<select data-filter="category"></select></label>
-                    <label>基础模型<select data-filter="base_model"></select></label>
-                    <label>用户标签<select data-filter="tag"></select></label>
-                    <label class="els-check"><input data-filter="favorite" type="checkbox"> 仅收藏</label>
-                    <label class="els-check"><input data-filter="missing_metadata" type="checkbox"> 缺少本地元数据</label>
-                    <div class="els-presets">
-                        <div class="els-section-title"><h3>预设</h3><button data-action="save-preset" title="保存当前节点组合">＋</button></div>
-                        <div data-role="preset-list"></div>
-                    </div>
+                    <details class="els-nav-section" open>
+                        <summary><span>素材筛选</span><small>FILTER</small></summary>
+                        <div class="els-nav-section-body">
+                            <label>文件夹<select data-filter="folder"></select></label>
+                            <label>类型<select data-filter="category"></select></label>
+                            <label>基础模型<select data-filter="base_model"></select></label>
+                            <label>用户标签<select data-filter="tag"></select></label>
+                            <label class="els-check"><input data-filter="favorite" type="checkbox"> 仅收藏</label>
+                            <label class="els-check"><input data-filter="missing_metadata" type="checkbox"> 缺少本地元数据</label>
+                        </div>
+                    </details>
+                    <details class="els-nav-section els-presets" open>
+                        <summary><span>预设管理</span><small>PRESET</small></summary>
+                        <div class="els-nav-section-body">
+                            <button class="els-save-preset" data-action="save-preset" title="保存当前节点组合">＋ 保存当前组合</button>
+                            <div data-role="preset-list"></div>
+                        </div>
+                    </details>
                 </nav>
                 <main class="els-library-pane">
                     <div class="els-quick-filters">
@@ -105,10 +113,10 @@ class LoraLibraryManager {
         </section>`;
     }
 
-    mount(container, mode = "sidebar") {
+    mount(container, mode = "full") {
         const view = { container, mode, listeners: [] };
         container.classList.add("els-root", `els-${mode}`);
-        container.innerHTML = this.shell(mode);
+        container.innerHTML = this.shell();
         for (const [name, handler] of [
             ["click", (event) => this.onClick(view, event)],
             ["change", (event) => this.onChange(view, event)],
@@ -141,14 +149,26 @@ class LoraLibraryManager {
             this.dialog.addEventListener("click", (event) => {
                 if (event.target === this.dialog) this.dialog.close();
             });
+            this.dialog.addEventListener("close", () => {
+                this.dispatchEvent(new CustomEvent("visibility-changed", { detail: { open: false } }));
+            });
             document.body.append(this.dialog);
         }
         this.renderAll();
-        if (!this.dialog.open) this.dialog.showModal();
+        if (!this.dialog.open) {
+            this.dialog.showModal();
+            this.dispatchEvent(new CustomEvent("visibility-changed", { detail: { open: true } }));
+        }
+    }
+
+    toggle() {
+        if (this.dialog?.open) this.dialog.close();
+        else this.open();
     }
 
     renderAll() {
         for (const view of this.views) this.renderView(view);
+        this.refreshDetailSelection();
     }
 
     renderView(view) {
@@ -210,7 +230,7 @@ class LoraLibraryManager {
     cardHtml(item) {
         const inStack = this.composition.items.some((row) => row.file === item.file);
         const source = item.has_local_preview ? elsApi.previewUrl(item.file) : safeUrl(item.preview_url);
-        return `<article class="els-card" data-file="${escapeHtml(item.file)}">
+        return `<article class="els-card ${inStack ? "active" : ""}" data-file="${escapeHtml(item.file)}">
             <button class="els-card-select" data-action="show-detail" title="查看元数据">
                 <div class="els-preview">${source ? `<img loading="lazy" src="${escapeHtml(source)}" alt="">` : ""}<span>LoRA</span></div>
                 <div class="els-card-body"><strong title="${escapeHtml(item.file)}">${escapeHtml(item.alias || item.display_name || item.name)}</strong>
@@ -218,7 +238,7 @@ class LoraLibraryManager {
                     <div class="els-chips">${item.category ? `<span>${escapeHtml(item.category)}</span>` : ""}${item.favorite ? "<span>★</span>" : ""}</div>
                 </div>
             </button>
-            <button class="els-add ${inStack ? "added" : ""}" data-action="add-item" title="加入当前节点">${inStack ? "✓" : "+"}</button>
+            <button class="els-add ${inStack ? "added" : ""}" data-action="toggle-item" aria-pressed="${inStack}" title="${inStack ? "从当前节点移除" : "加入当前节点"}">${inStack ? "−" : "+"}</button>
         </article>`;
     }
 
@@ -343,9 +363,11 @@ class LoraLibraryManager {
                 this.renderCards(view, true);
                 this.renderStatus(view);
             }
+            this.refreshDetailSelection();
             return true;
         } catch (error) {
             this.syncStatus = "同步失败";
+            this.composition = nodeRegistry.read(this.targetNodeId) || normalizeStack(null);
             toast("error", "节点同步失败", error.message);
             this.renderAll();
             return false;
@@ -377,6 +399,7 @@ class LoraLibraryManager {
             this.renderCards(view, true);
             this.renderStatus(view);
         }
+        this.refreshDetailSelection();
     }
 
     onInput(_view, event) {
@@ -409,14 +432,13 @@ class LoraLibraryManager {
         const action = target.dataset.action;
         const file = target.closest("[data-file]")?.dataset.file;
         const presetName = target.closest("[data-preset]")?.dataset.preset;
-        if (action === "open-full") return this.open();
         if (action === "close-full") return this.dialog?.close();
         if (action === "rescan") return void this.reloadLibrary(true);
         if (action === "toggle-favorite") this.filters.favorite = !this.filters.favorite;
         else if (action === "toggle-missing") this.filters.missing_metadata = !this.filters.missing_metadata;
         else if (action === "clear-filters") Object.assign(this.filters, { search: "", folder: "", category: "", base_model: "", tag: "", favorite: false, missing_metadata: false });
         else if (action === "show-detail") return this.openDetail(file);
-        else if (action === "add-item") return this.addItem(file);
+        else if (action === "toggle-item") return this.toggleItem(file);
         else if (action === "stack-remove") {
             this.composition.items.splice(Number(target.closest("[data-index]")?.dataset.index), 1);
             return this.syncComposition(true);
@@ -438,19 +460,26 @@ class LoraLibraryManager {
         void this.reloadLibrary();
     }
 
-    addItem(file) {
+    toggleItem(file) {
         if (!this.targetNodeId) {
             toast("warn", "请选择节点", "先在顶部选择或创建要编辑的节点");
-            return;
+            return null;
         }
         const item = this.items.find((entry) => entry.file === file);
-        if (!item) return;
-        if (this.composition.items.some((row) => row.file === file)) {
-            toast("info", "已在当前节点中", item.alias || item.display_name || file);
-            return;
-        }
-        this.composition.items.push(itemFromLibrary(item));
-        this.syncComposition(true);
+        if (!item) return null;
+        const index = this.composition.items.findIndex((row) => row.file === file);
+        if (index >= 0) this.composition.items = this.composition.items.filter((row) => row.file !== file);
+        else this.composition.items.push(itemFromLibrary(item));
+        return this.syncComposition(true) ? index < 0 : null;
+    }
+
+    refreshDetailSelection() {
+        const host = this.overlay?.querySelector(".els-detail-overlay[data-file]");
+        const button = host?.querySelector('[data-detail-action="toggle"]');
+        if (!host || !button) return;
+        const selected = this.composition.items.some((item) => item.file === host.dataset.file);
+        button.classList.toggle("active", selected);
+        button.textContent = selected ? "从当前节点移除" : "加入当前节点";
     }
 
     usePreset(name, append) {
@@ -516,6 +545,7 @@ class LoraLibraryManager {
     async openDetail(file) {
         let item = this.items.find((entry) => entry.file === file);
         if (!item) return;
+        const selected = this.composition.items.some((entry) => entry.file === file);
         const image = item.has_local_preview ? elsApi.previewUrl(file) : safeUrl(item.preview_url);
         const dialog = this.createOverlay(item.alias || item.display_name || item.name, `
             <div class="els-detail-overlay" data-file="${escapeHtml(file)}">
@@ -525,14 +555,20 @@ class LoraLibraryManager {
                 <form class="els-detail-form"><label>别名<input name="alias" value="${escapeHtml(item.alias || "")}"></label><label>类型<input name="category" value="${escapeHtml(item.category || "")}"></label><label>用户标签<input name="user_tags" value="${escapeHtml((item.user_tags || []).join(", "))}"></label><div class="els-weight-pair"><label>MODEL 默认权重<input name="default_strength_model" type="number" step="0.05" value="${item.default_strength_model ?? 1}"></label><label>CLIP 默认权重<input name="default_strength_clip" type="number" step="0.05" value="${item.default_strength_clip ?? 1}"></label></div><label>备注<textarea name="notes" rows="3">${escapeHtml(item.notes || "")}</textarea></label></form>
                 ${(item.version_description || item.description) ? `<details><summary>模型说明</summary><div class="els-description">${escapeHtml(item.version_description || item.description)}</div></details>` : ""}
                 <div class="els-civitai-status" data-role="civitai-status">${item.source_names?.includes("civitai") ? "已包含 Civitai 元数据" : "当前使用本地元数据"}</div>
-                <div class="els-detail-actions"><button data-detail-action="save">保存资料</button><button data-detail-action="civitai">获取 Civitai 元数据</button><button data-detail-action="add">加入当前节点</button>${safeUrl(item.source_url) ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener">打开来源</a>` : ""}</div>
+                <div class="els-detail-actions"><button data-detail-action="save">保存资料</button><button data-detail-action="civitai">获取 Civitai 元数据</button><button class="els-detail-toggle ${selected ? "active" : ""}" data-detail-action="toggle">${selected ? "从当前节点移除" : "加入当前节点"}</button>${safeUrl(item.source_url) ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener">打开来源</a>` : ""}</div>
             </div>`);
         dialog.addEventListener("click", async (event) => {
             const button = event.target.closest("[data-detail-action]");
             if (!button) return;
             const action = button.dataset.detailAction;
             const status = dialog.querySelector('[data-role="civitai-status"]');
-            if (action === "add") return this.addItem(file);
+            if (action === "toggle") {
+                const nowSelected = this.toggleItem(file);
+                if (nowSelected === null) return;
+                button.classList.toggle("active", nowSelected);
+                button.textContent = nowSelected ? "从当前节点移除" : "加入当前节点";
+                return;
+            }
             if (action === "save") {
                 const data = new FormData(dialog.querySelector("form"));
                 button.disabled = true;

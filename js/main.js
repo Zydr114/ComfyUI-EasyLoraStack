@@ -19,19 +19,27 @@ function loadStyles() {
 
 setLibraryOpener((node) => libraryManager.open(node));
 
-let destroySidebar = null;
+function installFloatingLauncher() {
+    if (document.querySelector("[data-easy-lora-launcher]")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "els-floating-launcher";
+    button.dataset.easyLoraLauncher = "true";
+    button.title = "打开 LoRA Library";
+    button.setAttribute("aria-label", "打开 LoRA Library");
+    button.setAttribute("aria-pressed", "false");
+    button.innerHTML = '<span class="els-floating-mark">EL</span><span class="els-floating-label">LoRA</span>';
+    button.addEventListener("click", () => libraryManager.toggle());
+    libraryManager.addEventListener("visibility-changed", ({ detail }) => {
+        button.classList.toggle("active", detail.open);
+        button.setAttribute("aria-pressed", String(detail.open));
+        button.title = detail.open ? "关闭 LoRA Library" : "打开 LoRA Library";
+    });
+    document.body.append(button);
+}
 
 app.registerExtension({
     name: "EasyLoraStack.Library",
-    actionBarButtons: [
-        {
-            icon: "pi pi-box",
-            label: "LoRA Library",
-            tooltip: "打开 EasyLoraStack LoRA 管理器",
-            onClick: () => libraryManager.open(),
-        },
-    ],
-
     async init() {
         loadStyles();
     },
@@ -45,20 +53,7 @@ app.registerExtension({
     },
 
     async setup() {
-        app.extensionManager.registerSidebarTab({
-            id: "easy-lora-stack-library",
-            title: "LoRA Library",
-            icon: "pi pi-box",
-            type: "custom",
-            render: (container) => {
-                destroySidebar?.();
-                destroySidebar = libraryManager.mount(container, "sidebar");
-            },
-            destroy: () => {
-                destroySidebar?.();
-                destroySidebar = null;
-            },
-        });
+        installFloatingLauncher();
         api.addEventListener("easy_lora_stack.library_changed", () => {
             void libraryManager.reloadLibrary();
         });

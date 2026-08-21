@@ -52,11 +52,13 @@ class CatalogStore:
     def find(self, file_name: str, sha256: str = "") -> dict[str, Any]:
         data = self._load()["entries"]
         normalized_hash = sha256.upper()
+        if normalized_hash:
+            for entry in data.values():
+                if isinstance(entry, dict) and str(entry.get("sha256", "")).upper() == normalized_hash:
+                    return dict(entry)
         for entry in data.values():
             if not isinstance(entry, dict):
                 continue
-            if normalized_hash and str(entry.get("sha256", "")).upper() == normalized_hash:
-                return dict(entry)
             if _path_key(str(entry.get("file", ""))) == _path_key(file_name):
                 return dict(entry)
         return {}
@@ -100,6 +102,21 @@ class CatalogStore:
                 entry["default_strength_clip"] = float(default_strength_clip)
             if last_used_at is not None:
                 entry["last_used_at"] = str(last_used_at)
+            duplicate_keys = [
+                current_key
+                for current_key, current in data["entries"].items()
+                if current_key != key
+                and isinstance(current, dict)
+                and (
+                    _path_key(str(current.get("file", ""))) == _path_key(file_name)
+                    or (
+                        sha256
+                        and str(current.get("sha256", "")).upper() == sha256.upper()
+                    )
+                )
+            ]
+            for duplicate_key in duplicate_keys:
+                data["entries"].pop(duplicate_key, None)
             data["entries"][key] = entry
             atomic_write_json(self.path, data)
             return entry

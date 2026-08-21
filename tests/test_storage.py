@@ -38,6 +38,14 @@ class CatalogStoreTests(unittest.TestCase):
             self.assertTrue(entry["favorite"])
             self.assertEqual(entry["default_strength_clip"], 0.65)
 
+    def test_path_entry_is_promoted_to_hash_without_duplicate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = CatalogStore(Path(directory) / "catalog.json")
+            store.save("style.safetensors", "First", "Style")
+            store.save("style.safetensors", "Hashed", "Style", sha256="A" * 64)
+            self.assertEqual(store.find("renamed.safetensors", "A" * 64)["alias"], "Hashed")
+            self.assertEqual(len(store.list_entries()), 1)
+
 
 class PresetStoreTests(unittest.TestCase):
     def test_unicode_name_round_trip_and_overwrite_protection(self):

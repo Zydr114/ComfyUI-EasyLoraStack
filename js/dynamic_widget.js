@@ -54,6 +54,8 @@ function installInstance(node) {
 
     const commit = () => {
         source.value = stackJson(state);
+        node.graph?.change?.();
+        node.setDirtyCanvas?.(true, true);
         node.graph?.setDirtyCanvas?.(true, true);
     };
     const render = () => {
@@ -71,7 +73,9 @@ function installInstance(node) {
             </div>`;
         requestAnimationFrame(() => {
             const size = node.computeSize?.() || node.size;
-            node.setSize?.([Math.max(430, size?.[0] || 430), Math.max(120, size?.[1] || 120)]);
+            const baseHeight = node.comfyClass === "EasyLoraStack_DynamicLoader" ? 132 : 102;
+            const desiredHeight = baseHeight + Math.max(1, state.items.length) * 31;
+            node.setSize?.([Math.max(430, size?.[0] || 430), Math.max(desiredHeight, size?.[1] || 0)]);
             node.graph?.setDirtyCanvas?.(true, true);
         });
     };
@@ -120,6 +124,8 @@ function installInstance(node) {
     node.addDOMWidget("els_stack_rows", "els_stack_rows", container, {
         serialize: false,
         hideOnZoom: false,
+        getMinHeight: () => 50 + Math.max(1, state.items.length) * 31,
+        getMaxHeight: () => 50 + Math.max(1, state.items.length) * 31,
     });
     node.__elsGetStack = () => normalizeStack(source.value);
     node.__elsSetStack = (stack) => {

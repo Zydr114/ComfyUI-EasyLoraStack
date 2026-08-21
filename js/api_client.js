@@ -24,14 +24,14 @@ function json(method, body) {
 }
 
 export const elsApi = {
-    library(params = {}) {
+    library(params = {}, options = {}) {
         const query = new URLSearchParams();
         for (const [key, value] of Object.entries(params)) {
             if (value !== "" && value !== false && value !== undefined && value !== null) {
                 query.set(key, String(value));
             }
         }
-        return request(`/easy_lora_stack/library?${query}`);
+        return request(`/easy_lora_stack/library?${query}`, options);
     },
     rescan() {
         return request("/easy_lora_stack/library/rescan", { method: "POST" });

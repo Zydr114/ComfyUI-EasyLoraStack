@@ -1,0 +1,23 @@
+{
+  "ModelId": 1377820,
+  "ModelName": "Sample Detail LoRA",
+  "ModelDescription": "Adds <b>fine details</b>.",
+  "Nsfw": false,
+  "Tags": ["details", "enhancement"],
+  "ModelType": "LORA",
+  "VersionId": 3128378,
+  "VersionName": "v1.0",
+  "VersionDescription": "Use with moderate strength.",
+  "AuthorUsername": "ExampleAuthor",
+  "BaseModel": "Anima",
+  "RemoteFileName": "sample.safetensors",
+  "Hashes": {
+    "SHA256": "8510AB3B4B2651E66129129C95B1C4D985396CE8A95E82CCE58C17E81F18A9AF"
+  },
+  "TrainedWords": ["sample_detail"],
+  "Stats": {"DownloadCount": 42},
+  "UserTitle": "My Detail Alias",
+  "ThumbnailImageUrl": "https://example.invalid/preview.jpeg",
+  "Source": 0
+}
+

@@ -4,12 +4,15 @@
 
 1. Place or link the repository under `ComfyUI/custom_nodes/ComfyUI-EasyLoraStack`.
 2. Restart ComfyUI and force-refresh the browser.
-3. Confirm **LoRA Library** appears in the Sidebar and the top action bar.
-4. Open the Sidebar and full manager; verify the reported LoRA count and lazy previews.
+3. Confirm the `EL LoRA` floating launcher appears near the lower-right corner and no duplicate
+   Sidebar/top-action entry remains.
+4. Open the full manager from the floating launcher; verify the reported LoRA count and lazy previews.
 5. Search by filename, alias, author and trigger word.
    Type continuously and confirm the search field keeps focus while results update after about 400ms.
 6. Test folder, type, Base Model, tag, favorite and missing-metadata filters.
 7. Press rescan and confirm the interface remains responsive and the count is stable.
+8. Collapse and reopen the Material Filters and Preset Management sections; confirm the LoRA grid
+   retains most of the horizontal space and the compact Stack remains usable.
 
 ## Metadata and catalog
 
@@ -24,6 +27,8 @@
 ## Composition and presets
 
 1. Select a target Dynamic node, add several LoRAs, and verify saved default weights are used.
+   Click an active card's `−` button and confirm every occurrence is removed from that target node;
+   click `+` to add it again.
 2. Toggle rows, enter distinct MODEL/CLIP weights, drag rows and remove one row.
 3. Save a Unicode-named preset.
 4. Use the explicit View, Replace and Append buttons and verify each operation affects only the

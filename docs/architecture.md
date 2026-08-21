@@ -6,7 +6,7 @@ EasyLoraStack v0.2.0 has three layers:
 
 1. Python services own file discovery, metadata normalization, catalog and preset persistence.
 2. HTTP routes expose a validated API below `/easy_lora_stack/`.
-3. Modular frontend code renders the Sidebar/full manager and the dynamic node rows.
+3. Modular frontend code renders the floating launcher/full manager and the dynamic node rows.
 
 Workflow data remains a versioned dictionary transported through `EASY_LORA_STACK`. Dynamic node
 rows serialize that dictionary into the native `stack_json` string input, so the prompt sent to the
@@ -14,7 +14,7 @@ backend has no frontend-only state.
 
 ## Frontend modules
 
-- `js/main.js`: extension registration, Sidebar tab, action button and lifecycle hooks.
+- `js/main.js`: extension registration, floating Library launcher and lifecycle hooks.
 - `js/library_manager.js`: library, details, composition tray, presets and node synchronization.
 - `js/dynamic_widget.js`: compact unlimited rows on Dynamic Stack/Loader nodes.
 - `js/node_registry.js`: live Dynamic node registry, explicit target lookup and verified two-way writes.

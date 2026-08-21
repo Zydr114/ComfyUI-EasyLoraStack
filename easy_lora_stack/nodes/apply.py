@@ -45,26 +45,32 @@ class EasyLoraApply(io.ComfyNode):
 
     @classmethod
     def execute(cls, model, clip, stack):
-        import comfy.sd
-        import comfy.utils
-
-        normalized = normalize_stack(stack)
-        current_model, current_clip = model, clip
-        for item in normalized["items"]:
-            if not item["enabled"]:
-                continue
-            strength_model = float(item["strength_model"])
-            strength_clip = float(item["strength_clip"])
-            if strength_model == 0.0 and strength_clip == 0.0:
-                continue
-            path = resolve_lora_path(item["file"])
-            lora = comfy.utils.load_torch_file(str(path), safe_load=True)
-            current_model, current_clip = comfy.sd.load_lora_for_models(
-                current_model,
-                current_clip,
-                lora,
-                strength_model,
-                strength_clip,
-            )
+        current_model, current_clip = apply_stack(model, clip, stack)
         return io.NodeOutput(current_model, current_clip)
 
+
+def apply_stack(model, clip, stack):
+    """Shared runtime implementation for Apply and Dynamic Loader."""
+
+    import comfy.sd
+    import comfy.utils
+
+    normalized = normalize_stack(stack)
+    current_model, current_clip = model, clip
+    for item in normalized["items"]:
+        if not item["enabled"]:
+            continue
+        strength_model = float(item["strength_model"])
+        strength_clip = float(item["strength_clip"])
+        if strength_model == 0.0 and strength_clip == 0.0:
+            continue
+        path = resolve_lora_path(item["file"])
+        lora = comfy.utils.load_torch_file(str(path), safe_load=True)
+        current_model, current_clip = comfy.sd.load_lora_for_models(
+            current_model,
+            current_clip,
+            lora,
+            strength_model,
+            strength_clip,
+        )
+    return current_model, current_clip

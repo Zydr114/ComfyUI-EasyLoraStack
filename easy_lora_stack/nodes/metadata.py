@@ -18,9 +18,10 @@ class EasyLoraInfo(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_Info",
             display_name="Easy LoRA Info",
-            category="EasyLoraStack/Metadata",
+            category="EasyLoraStack/Legacy",
             description="Display local Stability Matrix metadata or fetch Civitai by hash.",
             is_output_node=True,
+            is_deprecated=True,
             inputs=[
                 io.Combo.Input("lora", options=list_loras(), default="None"),
                 io.Combo.Input("source_mode", options=METADATA_MODES, default=MODE_AUTO),
@@ -60,9 +61,10 @@ class EasyLoraCatalogEdit(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_CatalogEdit",
             display_name="Easy LoRA Alias & Type",
-            category="EasyLoraStack/Metadata",
+            category="EasyLoraStack/Legacy",
             description="Save or clear a user alias, type, and notes for a LoRA.",
             is_output_node=True,
+            is_deprecated=True,
             inputs=[
                 io.Combo.Input("lora", options=list_loras(), default="None"),
                 io.String.Input("alias", default="", placeholder="Optional display alias"),
@@ -108,4 +110,3 @@ class EasyLoraCatalogEdit(io.ComfyNode):
                 f"Alias: {entry['alias'] or '(none)'}\nType: {entry['category'] or '(none)'}"
             )
         return io.NodeOutput(message, ui=ui.PreviewText(message))
-

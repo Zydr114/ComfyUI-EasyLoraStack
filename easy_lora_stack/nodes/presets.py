@@ -16,9 +16,10 @@ class EasyLoraPresetSave(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_PresetSave",
             display_name="Easy LoRA Preset Save",
-            category="EasyLoraStack/Presets",
+            category="EasyLoraStack/Legacy",
             description="Save a named LoRA stack in the ComfyUI user directory.",
             is_output_node=True,
+            is_deprecated=True,
             inputs=[
                 EasyLoraStackType.Input("stack", display_name="LoRA stack"),
                 io.String.Input("preset_name", default="", placeholder="My LoRA combination"),
@@ -51,8 +52,9 @@ class EasyLoraPresetLoad(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_PresetLoad",
             display_name="Easy LoRA Preset Load",
-            category="EasyLoraStack/Presets",
+            category="EasyLoraStack/Legacy",
             description="Load a named stack preset. Use refresh after saving a new preset.",
+            is_deprecated=True,
             inputs=[
                 io.Combo.Input(
                     "preset_name",
@@ -89,9 +91,10 @@ class EasyLoraPresetDelete(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_PresetDelete",
             display_name="Easy LoRA Preset Delete",
-            category="EasyLoraStack/Presets",
+            category="EasyLoraStack/Legacy",
             description="Delete a named preset. This cannot be undone.",
             is_output_node=True,
+            is_deprecated=True,
             inputs=[
                 io.Combo.Input(
                     "preset_name",
@@ -128,4 +131,3 @@ class EasyLoraPresetDelete(io.ComfyNode):
         else:
             message = f"Preset not found: {preset_name}"
         return io.NodeOutput(message, ui=ui.PreviewText(message))
-

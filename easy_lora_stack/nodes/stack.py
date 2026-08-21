@@ -49,9 +49,10 @@ class EasyLoraStack(io.ComfyNode):
         return io.Schema(
             node_id="EasyLoraStack_Stack",
             display_name="Easy LoRA Stack",
-            category="EasyLoraStack",
+            category="EasyLoraStack/Legacy",
             description="Build a chainable LoRA stack with an independent strength per LoRA.",
             search_aliases=["lora stack", "easy lora", "power lora"],
+            is_deprecated=True,
             inputs=inputs,
             outputs=[
                 EasyLoraStackType.Output("stack", display_name="LoRA stack"),
@@ -107,4 +108,3 @@ class EasyLoraStack(io.ComfyNode):
             if item.get("enabled", True)
         ) or "No LoRAs selected"
         return io.NodeOutput(result, summary)
-

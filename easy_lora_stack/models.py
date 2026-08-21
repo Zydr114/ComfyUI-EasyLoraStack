@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import json
 from typing import Any
 
 
@@ -107,3 +108,27 @@ def normalize_stack(stack: dict[str, Any] | None) -> dict[str, Any]:
             }
         )
     return {"schema_version": STACK_SCHEMA_VERSION, "items": normalized}
+
+
+def stack_from_json(value: str | dict[str, Any] | None) -> dict[str, Any]:
+    if value in (None, ""):
+        return empty_stack()
+    if isinstance(value, dict):
+        return normalize_stack(value)
+    if not isinstance(value, str):
+        raise TypeError("LoRA stack JSON must be a string or dictionary")
+    try:
+        decoded = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid LoRA stack JSON: {exc.msg}") from exc
+    return normalize_stack(decoded)
+
+
+def stack_summary(stack: dict[str, Any] | None) -> str:
+    normalized = normalize_stack(stack)
+    return "\n".join(
+        f"{index}. {item.get('alias') or item['file']} "
+        f"(M {item['strength_model']:.3g} / C {item['strength_clip']:.3g})"
+        for index, item in enumerate(normalized["items"], 1)
+        if item.get("enabled", True)
+    ) or "No LoRAs selected"

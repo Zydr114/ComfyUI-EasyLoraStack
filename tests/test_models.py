@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from easy_lora_stack.models import empty_stack, normalize_stack
+from easy_lora_stack.models import empty_stack, normalize_stack, stack_from_json, stack_summary
 
 
 class StackModelTests(unittest.TestCase):
@@ -27,7 +27,14 @@ class StackModelTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             normalize_stack({"schema_version": 1, "items": "not-a-list"})
 
+    def test_json_and_summary_support_separate_weights(self):
+        stack = stack_from_json(
+            '{"schema_version":1,"items":[{"file":"a.safetensors",'
+            '"strength_model":0.7,"strength_clip":0.4}]}'
+        )
+        self.assertEqual(stack["items"][0]["strength_clip"], 0.4)
+        self.assertIn("M 0.7 / C 0.4", stack_summary(stack))
+
 
 if __name__ == "__main__":
     unittest.main()
-
